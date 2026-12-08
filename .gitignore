@@ -1,0 +1,7 @@
+powerquery/OCL_Token.pq
+OCL_manual_imagenes_fonasa.xlsx
+.venv/
+node_modules/
+dist/
+.DS_Store
+~$*
