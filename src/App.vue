@@ -3,9 +3,11 @@ import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { estado, iniciar, catalogo } from './store'
 import Solicitud from './views/Solicitud.vue'
 import Mantenedor from './views/Mantenedor.vue'
+import PrototipoOA from './views/PrototipoOA.vue'
 
-// Navegación simple por hash: #/ (solicitud) y #/mantenedor
-const vistaDelHash = () => (location.hash.startsWith('#/mantenedor') ? 'mantenedor' : 'solicitud')
+// Navegación simple por hash: #/ (solicitud), #/mantenedor y #/prototipo-oa
+const vistaDelHash = () =>
+  location.hash.startsWith('#/mantenedor') ? 'mantenedor' : location.hash.startsWith('#/prototipo-oa') ? 'prototipo' : 'solicitud'
 const vista = ref(vistaDelHash())
 const leerHash = () => (vista.value = vistaDelHash())
 onMounted(() => {
@@ -20,6 +22,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', leerHash))
     <span class="marca">Imagenología</span>
     <a href="#/" :class="{ on: vista === 'solicitud' }">Solicitud de exámenes</a>
     <a href="#/mantenedor" :class="{ on: vista === 'mantenedor' }">Mantenedor de códigos solicitables</a>
+    <a href="#/prototipo-oa" :class="{ on: vista === 'prototipo' }">Prototipo OA con encuestas</a>
     <span class="origen" v-if="estado.listo">
       {{ catalogo.ejemplo ? 'Catálogo de ejemplo' : `${catalogo.resumen.total.toLocaleString('es-CL')} códigos en catálogo` }}
     </span>
@@ -27,6 +30,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', leerHash))
 
   <p v-if="!estado.listo" class="cargando">Cargando…</p>
   <Mantenedor v-else-if="vista === 'mantenedor'" />
+  <PrototipoOA v-else-if="vista === 'prototipo'" />
   <Solicitud v-else />
 </template>
 
