@@ -5,6 +5,8 @@ import { filtrarExamenes, requiereLado, conteoPorEje } from '../utils/filtros'
 import { catalogo as cat, vocabulario, config, sesion, habilitadosPorSede, puedeSolicitar } from '../store'
 import ExamSearch from '../components/ExamSearch.vue'
 import BodyFigure from '../components/BodyFigure.vue'
+import FormularioOA from '../components/FormularioOA.vue'
+import { PACIENTES } from '../data/pacientesDemo'
 
 // ---- Sede y perfil profesional de quien solicita ----
 const sedes = computed(() => config.sedes)
@@ -45,6 +47,10 @@ watch(enRed, (ids) => {
 const nombres = computed(() => vocabulario.value.nombres)
 const modPorCodigo = computed(() => Object.fromEntries(vocabulario.value.modalidades.map((m) => [m.codigo, m])))
 const nombresLista = (codigos) => codigos.map((c) => nombres.value[c] ?? c).join(', ')
+
+// ---- Paciente (de prueba) para quien se genera la orden de atención ----
+const pacienteId = ref(PACIENTES[0].id)
+const paciente = computed(() => PACIENTES.find((x) => x.id === pacienteId.value))
 
 // ---- Filtros (compartidos entre los selectores y la figura humana) ----
 const modalidades = ref([])
@@ -139,8 +145,30 @@ const confirmada = ref(null)
 const impresion = ref(null) // procedimientos fuera de la red que se imprimen al confirmar
 const nombrePerfil = computed(() => perfiles.value.find((p) => p.id === sesion.perfilSolicitud)?.nombre ?? 'Sin perfil indicado')
 
-async function confirmar() {
-  confirmada.value = seleccionados.value.map((s) => ({
+// Exámenes para la orden de atención (el lado se indica en esta lista)
+const examenesOA = computed(() => seleccionados.value.map((s) => ({ uid: s.uid, examen: s, lado: s.lado, pideLado: s.pideLado })))
+function irAOrden() {
+  document.getElementById('sec-datos')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+// Al generar la OA se registra la solicitud (y se prepara la hoja de los exámenes fuera de la red)
+function confirmar(oa) {
+  const numeroDe = (uidItem) => oa.ordenes.find((o) => o.examenes.includes(uidItem))?.numero ?? null
+  const motivo = oa.motivoSolicitud
+  confirmada.value = {
+    paciente: { run: paciente.value.paciente.run, nombre: paciente.value.paciente.nombre },
+    motivoSolicitud: motivo.libre
+      ? { texto: motivo.display, codificado: false }
+      : { sistema: 'http://snomed.info/sct', codigo: motivo.codigo, display: motivo.display, codificado: true },
+    encuestaMC: oa.encuestaMC,
+    consentimiento: oa.consentimiento,
+    examenes: confirmarExamenes(numeroDe)
+  }
+  prepararImpresionFueraDeRed()
+}
+function confirmarExamenes(numeroDe) {
+  return seleccionados.value.map((s) => ({
+    oa: numeroDe(s.uid),
     codigo: s.codigo,
     loinc: s.loinc,
     nombre: s.nombre,
@@ -151,6 +179,8 @@ async function confirmar() {
     fueraDeRed: s.fueraDeRed,
     destino: s.fueraDeRed ? 'Fuera de la red (impreso, no ingresa a lista de espera)' : 'Lista de espera'
   }))
+}
+function prepararImpresionFueraDeRed() {
   const fuera = seleccionados.value.filter((s) => s.fueraDeRed)
   impresion.value = fuera.length
     ? {
@@ -166,7 +196,6 @@ async function confirmar() {
         }))
       }
     : null
-  if (impresion.value) imprimir()
 }
 async function imprimir() {
   await nextTick()
@@ -187,6 +216,12 @@ function vaciar() {
       <p>Restrinja por modalidad, parte del cuerpo y lateralidad (o desde la figura) y elija el examen de la lista.</p>
     </div>
     <div class="contexto">
+      <label>
+        <span>Paciente (prueba)</span>
+        <select v-model="pacienteId">
+          <option v-for="x in PACIENTES" :key="x.id" :value="x.id">{{ x.paciente.nombre }} · {{ x.escenario }}</option>
+        </select>
+      </label>
       <label>
         <span>Sede</span>
         <select v-model="sesion.sedeSolicitud">
@@ -246,7 +281,7 @@ function vaciar() {
       />
     </section>
 
-    <aside class="card solicitud">
+    <aside id="sec-examenes" class="card solicitud">
       <h2>Exámenes seleccionados <span class="contador">{{ seleccionados.length }}</span></h2>
       <p v-if="!seleccionados.length" class="vacio">Aún no ha seleccionado exámenes.</p>
       <ul v-else class="items">
@@ -272,18 +307,23 @@ function vaciar() {
       <p v-if="faltaLado" class="alerta">{{ faltaLado }} examen(es) unilateral(es) requieren indicar el lado.</p>
       <div class="acciones">
         <button class="btn secundario" :disabled="!seleccionados.length" @click="vaciar">Vaciar</button>
-        <button class="btn" :disabled="!seleccionados.length || faltaLado > 0" @click="confirmar">Confirmar solicitud</button>
+        <button class="btn" :disabled="!seleccionados.length" @click="irAOrden">Completar orden ↓</button>
       </div>
       <p v-if="impresion" class="impreso">
-        Se envió a imprimir {{ impresion.items.length }} procedimiento(s) fuera de la red.
-        <button class="link" @click="imprimir">Reimprimir</button>
+        {{ impresion.items.length }} procedimiento(s) fuera de la red se imprimen junto con la orden.
+        <button class="link" @click="imprimir">Imprimir</button>
       </p>
-      <details v-if="confirmada" class="json" open>
-        <summary>Solicitud generada ({{ confirmada.length }})</summary>
+      <details v-if="confirmada" class="json">
+        <summary>Solicitud registrada ({{ confirmada.examenes.length }} examen(es))</summary>
         <pre>{{ JSON.stringify(confirmada, null, 2) }}</pre>
       </details>
     </aside>
   </main>
+
+  <!-- Orden de atención con encuestas: aparece al elegir exámenes -->
+  <section v-if="seleccionados.length" class="orden">
+    <FormularioOA :paciente="paciente" :examenes="examenesOA" @generada="confirmar" />
+  </section>
 
   <transition name="fade">
     <div v-if="aviso" class="toast">{{ aviso }}</div>
@@ -356,16 +396,22 @@ function vaciar() {
 .barra h1 { margin: 0; font-size: 1.4rem; }
 .barra p { margin: 4px 0 0; color: var(--texto-suave); font-size: .9rem; }
 
+.orden { padding: 0 28px 40px; max-width: 1200px; }
+@media (max-width: 720px) { .orden { padding: 0 12px 28px; } }
 .layout {
   display: grid; gap: 18px; padding: 16px 28px 28px;
   grid-template-columns: 300px minmax(0, 1fr) 340px; align-items: start;
 }
 @media (max-width: 1150px) {
-  .layout { grid-template-columns: 280px minmax(0, 1fr); }
+  .orden { padding: 0 28px 40px; max-width: 1200px; }
+@media (max-width: 720px) { .orden { padding: 0 12px 28px; } }
+.layout { grid-template-columns: 280px minmax(0, 1fr); }
   .solicitud { grid-column: 1 / -1; }
 }
 @media (max-width: 720px) {
-  .layout { grid-template-columns: 1fr; padding: 12px; }
+  .orden { padding: 0 28px 40px; max-width: 1200px; }
+@media (max-width: 720px) { .orden { padding: 0 12px 28px; } }
+.layout { grid-template-columns: 1fr; padding: 12px; }
 }
 h2 { margin: 0 0 12px; font-size: 1rem; }
 .figura-card { position: sticky; top: 16px; }

@@ -8,6 +8,9 @@ export const CIE10 = 'http://hl7.org/fhir/sid/icd-10'
 
 // Diagnósticos: toda la jerarquía «Hallazgo clínico» de SNOMED CT
 export const ECL_DIAGNOSTICO = '<< 404684003 |Hallazgo clínico|'
+// Motivo de solicitud del examen: hallazgos o situaciones con contexto explícito
+// (sospecha de…, antecedente de…, control de…)
+export const ECL_MOTIVO = '<< 404684003 |Hallazgo clínico| OR << 243796009 |Situación con contexto explícito|'
 // Mapa SNOMED CT → CIE-10 (refset de mapeo extendido 447562003)
 const MAPA_CIE10 = `${SNOMED}?fhir_cm=447562003`
 

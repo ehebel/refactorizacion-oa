@@ -26,6 +26,11 @@ const abierto = ref(false)
 const activo = ref(0)
 
 const nombres = computed(() => props.vocabulario.nombres)
+// Solo se muestran las modalidades con exámenes según los demás filtros
+// (las ya elegidas se mantienen, para poder quitarlas aunque queden en cero)
+const modalidadesVisibles = computed(() =>
+  props.vocabulario.modalidades.filter((m) => props.conteoModalidad[m.codigo] || modalidades.value.includes(m.codigo))
+)
 const modPorCodigo = computed(() => Object.fromEntries(props.vocabulario.modalidades.map((m) => [m.codigo, m])))
 
 const nExtras = computed(() => Object.values(extras.value).filter(Boolean).length)
@@ -102,7 +107,7 @@ function limpiarFiltros() {
       </div>
       <div class="chips">
         <button
-          v-for="m in vocabulario.modalidades"
+          v-for="m in modalidadesVisibles"
           :key="m.codigo"
           class="chip"
           :class="[m.clase, { on: modalidades.includes(m.codigo), cero: !conteoModalidad[m.codigo] }]"
@@ -112,6 +117,7 @@ function limpiarFiltros() {
         >
           {{ m.corto }} <small>{{ conteoModalidad[m.codigo] ?? 0 }}</small>
         </button>
+        <span v-if="!modalidadesVisibles.length" class="sin-modalidades">Sin modalidades con exámenes disponibles</span>
       </div>
     </div>
 
@@ -240,6 +246,7 @@ function limpiarFiltros() {
 .chip small { font-size: .7rem; opacity: .7; margin-left: 2px; font-weight: 500; }
 .chip.on small { opacity: .9; }
 .chip.cero:not(.on) { opacity: .45; }
+.sin-modalidades { font-size: .82rem; color: var(--texto-suave); }
 .filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 @media (max-width: 720px) { .filtros { grid-template-columns: 1fr; } }
 label span { display: block; font-size: .8rem; font-weight: 600; color: var(--texto-suave); margin-bottom: 5px; }

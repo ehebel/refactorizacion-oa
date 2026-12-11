@@ -24,7 +24,6 @@ export const PACIENTES = [
     resumen: 'Mujer de 62 años, diabética y usuaria de metformina, con creatinina reciente',
     paciente: { nombre: 'María Soto Fuentes', run: '9.876.543-2', nacimiento: nacidoHace(62), sexo: 'F', ficha: '100231', prevision: 'FONASA B', telefono: '+56 9 1234 5678' },
     contexto: { flujo: 'ambulatorio', unidad: 'AMBULATORIO', origen: 'Agenda de policlínico de medicina interna' },
-    diagnosticoAtencion: { snomed: '21522001', display: 'dolor abdominal', cie10: 'R10.4' },
     diagnosticos: [
       { codigo: 'E11.9', nombre: 'Diabetes mellitus tipo 2', fuente: 'Programa cardiovascular' },
       { codigo: 'I10', nombre: 'Hipertensión esencial', fuente: 'Programa cardiovascular' }
@@ -49,7 +48,6 @@ export const PACIENTES = [
     resumen: 'Hombre de 70 años con insuficiencia cardíaca, sin creatinina en la ficha',
     paciente: { nombre: 'Juan Pérez Muñoz', run: '5.432.109-8', nacimiento: nacidoHace(70), sexo: 'M', ficha: '088410', prevision: 'FONASA A', telefono: '+56 9 8765 4321' },
     contexto: { flujo: 'urgencia', unidad: 'URGENCIA', origen: 'DAU n.º 17244312 · Box 4 · categoría C2' },
-    diagnosticoAtencion: { snomed: '29857009', display: 'dolor de pecho', cie10: 'R07.4' },
     diagnosticos: [{ codigo: 'I50.0', nombre: 'Insuficiencia cardíaca congestiva', fuente: 'Lista de problemas' }],
     recetas: [{ farmaco: 'Furosemida 40 mg', fecha: haceDias(60) }],
     laboratorio: { creatinina: null },
@@ -71,7 +69,6 @@ export const PACIENTES = [
       origen: 'Gestión de camas · UCI',
       cama: { sala: 'Sala 3', cama: '12', aislamiento: 'Contacto (KPC)', anexo: '452 310' }
     },
-    diagnosticoAtencion: { snomed: '91302008', display: 'sepsis', cie10: 'A41.9' },
     diagnosticos: [
       { codigo: 'J45.9', nombre: 'Asma, no especificada', fuente: 'Lista de problemas' },
       { codigo: 'N17.9', nombre: 'Insuficiencia renal aguda, no especificada', fuente: 'Epicrisis en curso' }

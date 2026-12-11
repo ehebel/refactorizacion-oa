@@ -165,7 +165,7 @@ diabética y usuaria de metformina: **de unos 35 clics y 8 campos escritos a 6 c
 | Lateralidad | Se elige junto con el examen (figura o botón Der/Izq) | Incluida en la selección |
 | Procedencia / unidad de origen | DAU → Urgencia (bloqueada); cama ADT → servicio (UPC, MQI, Pabellón…); agenda → Ambulatorio | 0 |
 | Datos de hospitalización (sala, cama, aislamiento) | Gestión de camas o ADT | 0 (editable) |
-| Diagnóstico principal | Diagnóstico de la atención en curso | 0 |
+| Motivo de solicitud del examen | Búsqueda SNOMED CT (hallazgo o situación con contexto explícito) o texto libre | 1 búsqueda + 1 clic |
 | Motivo del examen | Por defecto «Diagnóstico» | 0 (1 para cambiarlo) |
 | Posibilidad de embarazo | Sexo masculino o edad fuera de 10–55 → «No aplica»; embarazo registrado (pregunta del RCE «¿Persona embarazada?») → «Sí» | 0; **1 obligatorio en mujeres de 10 a 55 años sin dato** |
 | Exámenes previos | Historial de imagenología del paciente (lista de solo lectura) | 0 |
@@ -290,7 +290,14 @@ Las reglas de precarga, visualización y validación están en `src/utils/reglas
 clics de la solicitud junto a la estimación para el formulario tal como se pidió. La impresión genera la
 orden, las encuestas y el consentimiento en el formato oficial.
 
-El diagnóstico principal se busca en SNOMED CT con el servidor terminológico FHIR (`ValueSet/$expand` con la ECL
-`<< 404684003 |Hallazgo clínico|`). El código CIE-10 se obtiene con `ConceptMap/$translate` (refset 447562003).
-Código: `src/utils/terminologia.js` y `src/components/BuscadorDiagnostico.vue`. En desarrollo, Vite redirige `/fhir`
-a `http://localhost:8080` (variable `FHIR_TARGET`).
+Los buscadores SNOMED CT usan el servidor terminológico FHIR (`ValueSet/$expand` con ECL). Si se pide el
+equivalente CIE-10, se obtiene con `ConceptMap/$translate` (refset 447562003). Código: `src/utils/terminologia.js`
+y `src/components/BuscadorSnomed.vue`. En desarrollo, Vite redirige `/fhir` a `http://localhost:8080` (variable
+`FHIR_TARGET`). El prototipo ya no pide el diagnóstico principal: el motivo de solicitud del examen cumple esa función.
+
+La OA con encuestas (`src/components/FormularioOA.vue`) también aparece en la **solicitud con figura humana**
+(`#/`), bajo los exámenes elegidos, con un selector de paciente de prueba. El campo obligatorio **«Motivo de
+solicitud del examen»** busca en SNOMED CT con la ECL
+`<< 404684003 |Hallazgo clínico| OR << 243796009 |Situación con contexto explícito|` y guarda el código. Si no
+hay un concepto coincidente, acepta texto libre, que queda marcado como no codificado
+(`src/components/BuscadorSnomed.vue`).
